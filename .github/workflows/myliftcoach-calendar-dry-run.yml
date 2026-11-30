@@ -1,0 +1,48 @@
+name: MYLIFTCOACH calendar package dry run
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'gcfd8hy5mb-ai/workout-tracker' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 24b3e3a40076f8d6aeb6fe6c603068652b268351
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gcfd8hy5mb-ai/MYLIFTCOACH-2.0
+          ref: be38607761228b265fc18a6b63f798ab7f8511dc
+          path: previous
+          persist-credentials: false
+          token: ${{ secrets.MLC2_SOURCE_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: gcfd8hy5mb-ai/MYLIFTCOACH-2.0
+          ref: c6b65a0119646c24a6dd0e2b7aea64c36b032a9d
+          path: source
+          persist-credentials: false
+          token: ${{ secrets.MLC2_SOURCE_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify calendar and build packages
+        run: |
+          set -euo pipefail
+          (cd source && node --test tests/coach-calendar-day.test.cjs tests/offline-shell.test.cjs tests/permanent-session.test.cjs)
+          node source/review/production/package-update.cjs original previous output
+          for file in index.html manifest.json sw.js app.js; do
+            curl --fail --silent --show-error --location "https://gcfd8hy5mb-ai.github.io/workout-tracker/$file" -o live-file
+            cmp "output/update-rollback/$file" live-file
+          done
+          for dir in replacement update-rollback; do
+            (cd "output/$dir" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calendar-dry-run-checksums
+          path: output/CHECKSUMS.json
