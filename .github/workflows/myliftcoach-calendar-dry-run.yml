@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: gcfd8hy5mb-ai/MYLIFTCOACH-2.0
-          ref: c6b65a0119646c24a6dd0e2b7aea64c36b032a9d
+          ref: d46500122660adb8bac28019a58b4c32f5d1fb68
           path: source
           persist-credentials: false
           token: ${{ secrets.MLC2_SOURCE_READ_TOKEN || github.token }}
